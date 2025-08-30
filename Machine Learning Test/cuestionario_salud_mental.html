@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cuestionario de Salud Mental (Demo)</title>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; margin: 24px; line-height: 1.4;}
+    h1 { margin-bottom: 0; }
+    small { color: #555; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 16px; margin: 12px 0; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { font-weight: 600; }
+    select, button, input[type="checkbox"] { padding: 8px; font-size: 14px; }
+    .muted { color: #666; font-size: 12px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>Cuestionario de Salud Mental</h1>
+  <small>Propósito educativo. No reemplaza una evaluación clínica.</small>
+
+  <form id="formulario" class="card">
+    <p class="muted">Marca la frecuencia en las <strong>últimas 2 semanas</strong>.</p>
+
+    <div class="row">
+      <div>
+        <label for="s1">Ansiedad: sentirte nervioso/a o al límite</label><br/>
+        <select id="s1" required>
+          <option value="">Selecciona…</option>
+          <option value="0">0 — Nunca</option>
+          <option value="1">1 — Varios días</option>
+          <option value="2">2 — Más de la mitad de los días</option>
+          <option value="3">3 — Casi todos los días</option>
+          <option value="4">4 — Todo el tiempo</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="s2">Ánimo/depresión: poco interés o placer</label><br/>
+        <select id="s2" required>
+          <option value="">Selecciona…</option>
+          <option value="0">0 — Nunca</option>
+          <option value="1">1 — Varios días</option>
+          <option value="2">2 — Más de la mitad de los días</option>
+          <option value="3">3 — Casi todos los días</option>
+          <option value="4">4 — Todo el tiempo</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="s3">Estrés/tensión: dificultad para relajarte</label><br/>
+        <select id="s3" required>
+          <option value="">Selecciona…</option>
+          <option value="0">0 — Nunca</option>
+          <option value="1">1 — Varios días</option>
+          <option value="2">2 — Más de la mitad de los días</option>
+          <option value="3">3 — Casi todos los días</option>
+          <option value="4">4 — Todo el tiempo</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="s4">Sueño: problemas para conciliar o mantener el sueño</label><br/>
+        <select id="s4" required>
+          <option value="">Selecciona…</option>
+          <option value="0">0 — Nunca</option>
+          <option value="1">1 — Varios días</option>
+          <option value="2">2 — Más de la mitad de los días</option>
+          <option value="3">3 — Casi todos los días</option>
+          <option value="4">4 — Todo el tiempo</option>
+        </select>
+      </div>
+    </div>
+
+    <hr/>
+
+    <label><input type="checkbox" id="modoEntrenamiento" /> Modo entrenamiento (capturar diagnóstico)</label>
+    <div id="bloqueDiagnostico" class="hidden">
+      <p class="muted">Solo para construir el dataset con etiquetas supervisadas.</p>
+      <label for="diagnostico">Diagnóstico (etiqueta):</label><br/>
+      <select id="diagnostico">
+        <option value="">— Selecciona (si aplica) —</option>
+        <option value="Sano">Sano</option>
+        <option value="Ansiedad">Ansiedad</option>
+        <option value="Depresion">Depresion</option>
+        <option value="Estres">Estres</option>
+        <option value="Mixto">Mixto</option>
+      </select>
+    </div>
+
+    <div style="margin-top:16px; display:flex; gap:8px; flex-wrap: wrap;">
+      <button type="submit">Guardar respuesta</button>
+      <button type="button" id="exportar">Exportar CSV</button>
+      <button type="button" id="limpiar">Limpiar local</button>
+    </div>
+  </form>
+
+  <div class="card">
+    <strong>¿Cómo funciona?</strong>
+    <ol>
+      <li>Completa las 4 preguntas (sintomas) con valores 0–4.</li>
+      <li>Si estás creando un dataset para entrenar el modelo, activa <em>Modo entrenamiento</em> y asigna la etiqueta en <em>Diagnóstico</em>.</li>
+      <li>Presiona <em>Guardar respuesta</em> para agregar la fila en tu navegador (localStorage).</li>
+      <li>Cuando tengas suficientes respuestas, presiona <em>Exportar CSV</em> para descargar <code>respuestas_salud_mental.csv</code>. Renómbralo a <code>datos_salud_mental.csv</code> para usar el script en Python.</li>
+    </ol>
+    <p class="muted">Columnas exportadas: <code>sintoma1,sintoma2,sintoma3,sintoma4,diagnostico,timestamp</code></p>
+  </div>
+
+  <script>
+    const modo = document.getElementById('modoEntrenamiento');
+    const bloqueDx = document.getElementById('bloqueDiagnostico');
+    const form = document.getElementById('formulario');
+    const btnExport = document.getElementById('exportar');
+    const btnLimpiar = document.getElementById('limpiar');
+
+    function loadRespuestas() {
+      try {
+        return JSON.parse(localStorage.getItem('respuestas_salud_mental') || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveRespuestas(arr) {
+      localStorage.setItem('respuestas_salud_mental', JSON.stringify(arr));
+    }
+
+    modo.addEventListener('change', () => {
+      bloqueDx.classList.toggle('hidden', !modo.checked);
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const s1 = document.getElementById('s1').value;
+      const s2 = document.getElementById('s2').value;
+      const s3 = document.getElementById('s3').value;
+      const s4 = document.getElementById('s4').value;
+      const dx = modo.checked ? (document.getElementById('diagnostico').value || '') : '';
+
+      if (s1==='' || s2==='' || s3==='' || s4==='') {
+        alert('Completa las 4 preguntas.');
+        return;
+      }
+
+      const fila = {
+        sintoma1: Number(s1),
+        sintoma2: Number(s2),
+        sintoma3: Number(s3),
+        sintoma4: Number(s4),
+        diagnostico: dx,
+        timestamp: new Date().toISOString()
+      };
+
+      const arr = loadRespuestas();
+      arr.push(fila);
+      saveRespuestas(arr);
+      alert('Respuesta guardada localmente. Puedes seguir agregando más y luego exportar el CSV.');
+      form.reset();
+      bloqueDx.classList.add('hidden');
+    });
+
+    btnExport.addEventListener('click', () => {
+      const arr = loadRespuestas();
+      if (!arr.length) {
+        alert('No hay respuestas guardadas para exportar.');
+        return;
+      }
+      const headers = ['sintoma1','sintoma2','sintoma3','sintoma4','diagnostico','timestamp'];
+      const csvRows = [headers.join(',')];
+      for (const r of arr) {
+        csvRows.push(headers.map(h => (r[h] ?? '')).join(','));
+      }
+      const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'respuestas_salud_mental.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    btnLimpiar.addEventListener('click', () => {
+      if (confirm('¿Borrar respuestas guardadas en este navegador?')) {
+        localStorage.removeItem('respuestas_salud_mental');
+        alert('Listo.');
+      }
+    });
+  </script>
+</body>
+</html>
